@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SETA - SPARK Engine Test Application</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle theme">&#9790;</button>
+
+  <div class="app-header">
+    <h1>SETA</h1>
+    <div class="subtitle">SPARK Engine Test Application</div>
+  </div>
+
+  <div class="container">
+    <div class="landing-grid">
+      <div class="landing-card" onclick="location.href='/test1.html'">
+        <span class="card-icon">&#128221;</span>
+        <h2>Test 1</h2>
+        <p>SPARK Engine Sprint 4 Evaluation<br>20 Questions &middot; 10 Minutes</p>
+        <button class="card-btn">Start Test</button>
+      </div>
+
+      <div class="landing-card" onclick="location.href='/test2.html'">
+        <span class="card-icon">&#128640;</span>
+        <h2>Test 2</h2>
+        <p>Advanced AI &amp; SPARK Framework<br>20 Questions &middot; 10 Minutes</p>
+        <button class="card-btn">Start Test</button>
+      </div>
+
+      <div class="landing-card" onclick="location.href='/admin-login.html'">
+        <span class="card-icon">&#128274;</span>
+        <h2>Admin Login</h2>
+        <p>Secure access to manage tests,<br>view results &amp; analytics</p>
+        <button class="card-btn admin-btn">Login</button>
+      </div>
+    </div>
+
+    <div class="text-center" style="padding: 20px 0 40px; color: var(--text-muted); font-size: 0.85rem;">
+      <p>India's SPARK Engine Test Application &mdash; &copy; 2026 SETA. All rights reserved.</p>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const savedTheme = localStorage.getItem('seta-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('themeToggle').textContent = savedTheme === 'dark' ? '\u2600' : '\u263E';
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('seta-theme', next);
+      document.getElementById('themeToggle').textContent = next === 'dark' ? '\u2600' : '\u263E';
+    }
+
+    function showToast(msg, type) {
+      const c = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = 'toast ' + type;
+      t.textContent = msg;
+      c.appendChild(t);
+      setTimeout(() => { t.style.animation = 'fadeOut 0.3s ease'; setTimeout(() => t.remove(), 300); }, 3000);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - SETA</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle theme">&#9790;</button>
+
+  <div class="app-header" style="padding:20px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;max-width:1200px;margin:0 auto;">
+      <h1 style="font-size:1.4rem;">SETA Admin Panel</h1>
+      <div class="btn-group">
+        <button class="btn btn-sm btn-outline" onclick="location.href='/'">Home</button>
+        <button class="btn btn-sm btn-danger" onclick="handleLogout()">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="tabs" id="adminTabs">
+      <button class="tab active" onclick="switchTab('dashboard')" data-tab="dashboard">&#128202; Dashboard</button>
+      <button class="tab" onclick="switchTab('records')" data-tab="records">&#128203; Records</button>
+      <button class="tab" onclick="switchTab('analytics')" data-tab="analytics">&#128200; Analytics</button>
+      <button class="tab" onclick="switchTab('settings')" data-tab="settings">&#9881; Settings</button>
+    </div>
+
+    <div id="tab-dashboard">
+      <div class="admin-stats" id="statsContainer">
+        <div class="stat-card"><div class="stat-icon">&#128101;</div><div class="stat-value" id="statStudents">0</div><div class="stat-label">Total Students</div></div>
+        <div class="stat-card"><div class="stat-icon">&#128221;</div><div class="stat-value" id="statAttempts">0</div><div class="stat-label">Total Attempts</div></div>
+        <div class="stat-card"><div class="stat-icon">&#128218;</div><div class="stat-value" id="statTest1">0</div><div class="stat-label">Test 1 Attempts</div></div>
+        <div class="stat-card"><div class="stat-icon">&#128640;</div><div class="stat-value" id="statTest2">0</div><div class="stat-label">Test 2 Attempts</div></div>
+        <div class="stat-card"><div class="stat-icon">&#127919;</div><div class="stat-value" id="statAvg">0%</div><div class="stat-label">Average Score</div></div>
+        <div class="stat-card"><div class="stat-icon">&#128200;</div><div class="stat-value" id="statHigh">0%</div><div class="stat-label">Highest Score</div></div>
+        <div class="stat-card"><div class="stat-icon">&#128200;</div><div class="stat-value" id="statLow">0%</div><div class="stat-label">Lowest Score</div></div>
+        <div class="stat-card"><div class="stat-icon">&#128197;</div><div class="stat-value" id="statToday">0</div><div class="stat-label">Today's Attempts</div></div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h4>Marks Distribution</h4>
+          <div class="bar-chart" id="marksChart"></div>
+        </div>
+        <div class="chart-box">
+          <h4>Attempts Per Day (Last 7)</h4>
+          <div class="bar-chart" id="dailyChart"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-records" class="hidden">
+      <div class="filter-bar">
+        <input type="text" class="form-control" id="searchInput" placeholder="Search name, team, reg no..." oninput="debounceLoad()">
+        <select class="form-control" id="filterTest" onchange="loadRecords()">
+          <option value="">All Tests</option>
+          <option value="Test 1">Test 1</option>
+          <option value="Test 2">Test 2</option>
+        </select>
+        <select class="form-control" id="filterTeam" onchange="loadRecords()">
+          <option value="">All Teams</option>
+          <option value="TEAM SHO">TEAM SHO</option>
+          <option value="TEAM AN/NA">TEAM AN/NA</option>
+        </select>
+        <input type="date" class="form-control" id="filterDate" onchange="loadRecords()">
+        <select class="form-control" id="sortBy" onchange="loadRecords()">
+          <option value="latest">Latest First</option>
+          <option value="marks">Marks (High to Low)</option>
+        </select>
+        <div class="btn-group">
+          <button class="btn btn-sm btn-primary" onclick="exportCSV()">CSV</button>
+          <button class="btn btn-sm btn-success" onclick="exportJSON()">Excel</button>
+          <button class="btn btn-sm btn-warning" onclick="window.print()">Print</button>
+        </div>
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Student Name</th>
+              <th>Team</th>
+              <th>Test</th>
+              <th>Score</th>
+              <th>%</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th>Duration</th>
+              <th>Attempt</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="recordsBody">
+            <tr><td colspan="10" class="text-center" style="padding:40px;color:var(--text-muted);">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination" id="pagination"></div>
+    </div>
+
+    <div id="tab-analytics" class="hidden">
+      <div class="charts-grid">
+        <div class="chart-box">
+          <h4>Team-wise Performance</h4>
+          <div class="bar-chart" id="teamChart"></div>
+        </div>
+        <div class="chart-box">
+          <h4>Test 1 vs Test 2 Comparison</h4>
+          <div class="bar-chart" id="testCompareChart"></div>
+        </div>
+        <div class="chart-box">
+          <h4>Average Score Trend</h4>
+          <div class="bar-chart" id="trendChart"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-settings" class="hidden">
+      <div class="admin-section">
+        <h3>&#9881; Test Configuration</h3>
+        <div class="form-group">
+          <label>Pass Mark (%)</label>
+          <input type="number" class="form-control" id="passMark" style="max-width:200px;" min="0" max="100">
+        </div>
+        <div style="display:flex;gap:24px;margin-bottom:16px;">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="test1Enabled" style="width:18px;height:18px;accent-color:var(--primary);"> Test 1 Enabled
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <input type="checkbox" id="test2Enabled" style="width:18px;height:18px;accent-color:var(--primary);"> Test 2 Enabled
+          </label>
+        </div>
+        <button class="btn btn-primary" onclick="saveConfig()">Save Configuration</button>
+      </div>
+
+      <div class="admin-section">
+        <h3>&#10060; Reset Student Attempts</h3>
+        <p style="color:var(--text-muted);margin-bottom:16px;font-size:0.9rem;">Enter the student name to reset all their attempts.</p>
+        <div class="flex gap-2">
+          <input type="text" class="form-control" id="resetStudentName" placeholder="Student name" style="max-width:300px;">
+          <button class="btn btn-danger" onclick="resetStudent()">Reset Attempts</button>
+        </div>
+      </div>
+
+      <div class="admin-section">
+        <h3>&#9997; Manage Questions</h3>
+        <div class="flex gap-2 mb-4">
+          <select class="form-control" id="questionTestSelect" style="max-width:200px;">
+            <option value="Test 1">Test 1</option>
+            <option value="Test 2">Test 2</option>
+          </select>
+          <select class="form-control" id="questionPartSelect" style="max-width:200px;">
+            <option value="1">Part I (SCQ)</option>
+            <option value="2">Part II (MCQ)</option>
+          </select>
+          <button class="btn btn-primary" onclick="loadQuestions()">Load Questions</button>
+        </div>
+        <div id="questionsContainer">
+          <p style="color:var(--text-muted);text-align:center;padding:20px;">Select a test and part, then click Load Questions.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="modalOverlay" class="modal-overlay hidden" onclick="closeModal(event)">
+    <div class="modal-content" id="modalContent"></div>
+  </div>
+
+  <div id="confirmOverlay" class="modal-overlay hidden">
+    <div class="modal-content" style="max-width:420px;">
+      <div class="confirm-dialog">
+        <h3 id="confirmTitle">Confirm</h3>
+        <p id="confirmMessage">Are you sure?</p>
+        <div class="btn-group">
+          <button class="btn btn-outline" onclick="closeConfirm()">Cancel</button>
+          <button class="btn btn-danger" id="confirmBtn" onclick="closeConfirm()">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const savedTheme = localStorage.getItem('seta-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('themeToggle').textContent = savedTheme === 'dark' ? '\u2600' : '\u263E';
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('seta-theme', next);
+      document.getElementById('themeToggle').textContent = next === 'dark' ? '\u2600' : '\u263E';
+    }
+
+    function showToast(msg, type) {
+      const c = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = 'toast ' + type;
+      t.textContent = msg;
+      c.appendChild(t);
+      setTimeout(() => { t.style.animation = 'fadeOut 0.3s ease'; setTimeout(() => t.remove(), 300); }, 3000);
+    }
+
+    let allResults = [];
+    let currentPage = 1;
+    const perPage = 15;
+    let confirmCallback = null;
+    let debounceTimer = null;
+
+    function debounceLoad() { clearTimeout(debounceTimer); debounceTimer = setTimeout(loadRecords, 300); }
+
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/admin/check-auth');
+        const data = await res.json();
+        if (!data.authenticated) { window.location.href = '/admin-login.html'; }
+      } catch (e) { window.location.href = '/admin-login.html'; }
+    }
+
+    async function handleLogout() {
+      await fetch('/api/admin/logout', { method: 'POST' });
+      window.location.href = '/admin-login.html';
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelector(`.tab[data-tab="${tab}"]`).classList.add('active');
+      document.querySelectorAll('[id^="tab-"]').forEach(t => t.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      if (tab === 'dashboard') loadDashboard();
+      if (tab === 'records') loadRecords();
+      if (tab === 'analytics') loadAnalytics();
+    }
+
+    async function loadDashboard() {
+      try {
+        const res = await fetch('/api/admin/stats');
+        const data = await res.json();
+        document.getElementById('statStudents').textContent = data.totalStudents;
+        document.getElementById('statAttempts').textContent = data.totalAttempts;
+        document.getElementById('statTest1').textContent = data.test1Attempts;
+        document.getElementById('statTest2').textContent = data.test2Attempts;
+        document.getElementById('statAvg').textContent = data.avgScore + '%';
+        document.getElementById('statHigh').textContent = data.highestScore + '%';
+        document.getElementById('statLow').textContent = data.lowestScore + '%';
+        document.getElementById('statToday').textContent = data.todayAttempts;
+        renderMarksChart(data);
+        renderDailyChart(data);
+      } catch (e) { showToast('Failed to load dashboard', 'error'); }
+    }
+
+    async function loadRecords() {
+      try {
+        const search = document.getElementById('searchInput').value;
+        const testName = document.getElementById('filterTest').value;
+        const team = document.getElementById('filterTeam').value;
+        const dateFilter = document.getElementById('filterDate').value;
+        const sortBy = document.getElementById('sortBy').value;
+        const params = new URLSearchParams();
+        if (search) params.set('search', search);
+        if (testName) params.set('testName', testName);
+        if (team) params.set('team', team);
+        if (dateFilter) params.set('dateFrom', dateFilter);
+        if (sortBy) params.set('sortBy', sortBy);
+
+        const res = await fetch('/api/admin/results?' + params.toString());
+        allResults = await res.json();
+        currentPage = 1;
+        renderRecords();
+      } catch (e) { showToast('Failed to load records', 'error'); }
+    }
+
+    function renderRecords() {
+      const tbody = document.getElementById('recordsBody');
+      if (allResults.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center" style="padding:40px;color:var(--text-muted);">No records found.</td></tr>';
+        document.getElementById('pagination').innerHTML = '';
+        return;
+      }
+
+      const start = (currentPage - 1) * perPage;
+      const pageItems = allResults.slice(start, start + perPage);
+      const config = { passMark: 50 };
+
+      tbody.innerHTML = pageItems.map(r => {
+        const status = r.percentage >= (window._configPassMark || 50) ? 'Pass' : 'Fail';
+        const date = new Date(r.submittedAt);
+        const dateStr = date.toLocaleDateString();
+        const timeStr = date.toLocaleTimeString();
+        const mins = Math.floor(r.duration / 60);
+        const secs = r.duration % 60;
+        const durStr = r.duration ? `${mins}m ${secs}s` : '-';
+        return `<tr style="cursor:pointer;" onclick="showStudentDetails(${r.id})">
+          <td><strong>${r.studentName}</strong></td>
+          <td>${r.team}</td>
+          <td>${r.testName}</td>
+          <td>${r.score}/${r.totalMarks}</td>
+          <td>${r.percentage}%</td>
+          <td><span class="status-${status.toLowerCase()}">${status}</span></td>
+          <td>${dateStr}<br><small style="color:var(--text-muted)">${timeStr}</small></td>
+          <td>${durStr}</td>
+          <td>#${r.attemptNumber}</td>
+          <td><button class="btn btn-sm btn-danger" onclick="event.stopPropagation();deleteAttempt(${r.id})">Delete</button></td>
+        </tr>`;
+      }).join('');
+
+      const totalPages = Math.ceil(allResults.length / perPage);
+      const pagination = document.getElementById('pagination');
+      let phtml = '<button class="page-btn" onclick="goPage(' + (currentPage - 1) + ')" ' + (currentPage <= 1 ? 'disabled' : '') + '>&laquo;</button>';
+      for (let i = 1; i <= totalPages; i++) {
+        phtml += '<button class="page-btn ' + (i === currentPage ? 'active' : '') + '" onclick="goPage(' + i + ')">' + i + '</button>';
+      }
+      phtml += '<button class="page-btn" onclick="goPage(' + (currentPage + 1) + ')" ' + (currentPage >= totalPages ? 'disabled' : '') + '>&raquo;</button>';
+      pagination.innerHTML = phtml;
+    }
+
+    function goPage(p) {
+      if (p < 1 || p > Math.ceil(allResults.length / perPage)) return;
+      currentPage = p;
+      renderRecords();
+      document.getElementById('tab-records').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    async function showStudentDetails(id) {
+      try {
+        const res = await fetch('/api/admin/results/' + id);
+        const r = await res.json();
+        const modal = document.getElementById('modalContent');
+        const status = r.percentage >= (window._configPassMark || 50) ? 'Pass' : 'Fail';
+        const date = new Date(r.submittedAt);
+        const mins = Math.floor(r.duration / 60);
+        const secs = r.duration % 60;
+        const durStr = r.duration ? `${mins}m ${secs}s` : '-';
+
+        let answersHtml = '';
+        if (r.answers && Array.isArray(r.answers)) {
+          r.answers.forEach(item => {
+            const qLabel = 'Q' + item.id;
+            if (item.isCorrect) {
+              answersHtml += `<li style="padding:10px 14px;margin-bottom:6px;border-radius:8px;background:rgba(34,197,94,0.08);border-left:4px solid var(--success);font-size:0.9rem;">
+                <span style="color:var(--success);font-weight:700;">&#10004;</span>
+                <strong>${qLabel}:</strong> ${item.question}<br>
+                <span style="color:var(--text-muted);font-size:0.8rem;">Answer: ${item.userAnswer || (item.userAnswers || []).join(', ')}</span>
+              </li>`;
+            } else {
+              let detail = '';
+              if (item.part === 1) {
+                detail = `Your: ${item.userAnswer || 'None'} | Correct: ${item.correctAnswer}`;
+              } else {
+                const ua = item.userAnswers && item.userAnswers.length ? item.userAnswers.join(', ') : 'None';
+                const ca = item.correctAnswers ? item.correctAnswers.join(', ') : '';
+                detail = `Your: ${ua} | Correct: ${ca}`;
+                if (item.missedSelections && item.missedSelections.length) detail += `<br>Missed: ${item.missedSelections.join(', ')}`;
+                if (item.wrongSelections && item.wrongSelections.length) detail += `<br>Wrong: ${item.wrongSelections.join(', ')}`;
+              }
+              answersHtml += `<li style="padding:10px 14px;margin-bottom:6px;border-radius:8px;background:rgba(239,68,68,0.08);border-left:4px solid var(--danger);font-size:0.9rem;">
+                <span style="color:var(--danger);font-weight:700;">&#10008;</span>
+                <strong>${qLabel}:</strong> ${item.question}<br>
+                <span style="color:var(--text-muted);font-size:0.8rem;">${detail}</span>
+              </li>`;
+            }
+          });
+        }
+
+        modal.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:20px;">
+            <h3 style="margin:0;">${r.studentName}</h3>
+            <button onclick="closeModal()" style="background:none;border:none;font-size:1.5rem;cursor:pointer;color:var(--text-muted);">&times;</button>
+          </div>
+          <div class="meta-info">
+            <div class="meta-item"><div class="meta-label">Team</div><div class="meta-value">${r.team}</div></div>
+            <div class="meta-item"><div class="meta-label">Test</div><div class="meta-value">${r.testName}</div></div>
+            <div class="meta-item"><div class="meta-label">Register No</div><div class="meta-value">${r.registerNumber || '-'}</div></div>
+            <div class="meta-item"><div class="meta-label">Score</div><div class="meta-value">${r.score}/${r.totalMarks} (${r.percentage}%)</div></div>
+            <div class="meta-item"><div class="meta-label">Status</div><div class="meta-value" style="color:${status === 'Pass' ? 'var(--success)' : 'var(--danger)'}">${status}</div></div>
+            <div class="meta-item"><div class="meta-label">Duration</div><div class="meta-value">${durStr}</div></div>
+            <div class="meta-item"><div class="meta-label">Attempt</div><div class="meta-value">#${r.attemptNumber}</div></div>
+            <div class="meta-item"><div class="meta-label">Submitted</div><div class="meta-value">${date.toLocaleString()}</div></div>
+          </div>
+          <h4 style="margin-bottom:12px;">All Answers</h4>
+          <ul style="list-style:none;padding:0;">${answersHtml || '<li style="color:var(--text-muted);">No answer details available.</li>'}</ul>
+        `;
+        document.getElementById('modalOverlay').classList.remove('hidden');
+      } catch (e) { showToast('Failed to load details', 'error'); }
+    }
+
+    function closeModal(e) {
+      if (e && e.target !== e.currentTarget) return;
+      document.getElementById('modalOverlay').classList.add('hidden');
+    }
+
+    async function deleteAttempt(id) {
+      showConfirm('Delete Attempt', 'Are you sure you want to delete this attempt?', async () => {
+        try {
+          await fetch('/api/admin/results/' + id, { method: 'DELETE' });
+          showToast('Attempt deleted', 'success');
+          loadRecords();
+          loadDashboard();
+        } catch (e) { showToast('Failed to delete', 'error'); }
+      });
+    }
+
+    async function resetStudent() {
+      const name = document.getElementById('resetStudentName').value.trim();
+      if (!name) { showToast('Enter a student name', 'warning'); return; }
+      showConfirm('Reset Attempts', `Delete all attempts for "${name}"?`, async () => {
+        try {
+          await fetch('/api/admin/reset-student', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ studentName: name })
+          });
+          showToast('Student attempts reset', 'success');
+          document.getElementById('resetStudentName').value = '';
+          loadRecords();
+          loadDashboard();
+        } catch (e) { showToast('Failed to reset', 'error'); }
+      });
+    }
+
+    async function loadConfig() {
+      try {
+        const res = await fetch('/api/admin/config');
+        const config = await res.json();
+        document.getElementById('passMark').value = config.passMark;
+        document.getElementById('test1Enabled').checked = config.test1Enabled;
+        document.getElementById('test2Enabled').checked = config.test2Enabled;
+        window._configPassMark = config.passMark;
+      } catch (e) { showToast('Failed to load config', 'error'); }
+    }
+
+    async function saveConfig() {
+      const passMark = parseInt(document.getElementById('passMark').value);
+      const test1Enabled = document.getElementById('test1Enabled').checked;
+      const test2Enabled = document.getElementById('test2Enabled').checked;
+      try {
+        await fetch('/api/admin/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ passMark, test1Enabled, test2Enabled })
+        });
+        window._configPassMark = passMark;
+        showToast('Configuration saved', 'success');
+        loadDashboard();
+      } catch (e) { showToast('Failed to save', 'error'); }
+    }
+
+    async function loadQuestions() {
+      const testName = document.getElementById('questionTestSelect').value;
+      const part = document.getElementById('questionPartSelect').value;
+      try {
+        const res = await fetch('/api/admin/questions/' + testName);
+        const data = await res.json();
+        const questions = part === '1' ? data.part1 : data.part2;
+        renderQuestions(testName, part, questions);
+      } catch (e) { showToast('Failed to load questions', 'error'); }
+    }
+
+    function renderQuestions(testName, part, questions) {
+      const container = document.getElementById('questionsContainer');
+      if (!questions || questions.length === 0) {
+        container.innerHTML = '<p style="color:var(--text-muted);text-align:center;padding:20px;">No questions found.</p>';
+        return;
+      }
+
+      container.innerHTML = questions.map(q => {
+        const optionsStr = q.options ? Object.entries(q.options).map(([k, v]) => `${k}: ${v}`).join(' | ') : '';
+        const answerStr = q.correctAnswer || (q.correctAnswers || []).join(', ');
+        return `<div style="padding:14px;border:1px solid var(--border);border-radius:8px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:start;gap:12px;">
+          <div style="flex:1;">
+            <strong>Q${q.id}:</strong> ${q.question}<br>
+            <span style="color:var(--text-muted);font-size:0.8rem;">${optionsStr}</span><br>
+            <span style="color:var(--success);font-size:0.8rem;">Answer: ${answerStr}</span>
+          </div>
+          <button class="btn btn-sm btn-danger" onclick="deleteQuestion('${testName}', ${q.id})">Delete</button>
+        </div>`;
+      }).join('');
+
+      container.innerHTML += `<div style="margin-top:16px;padding:16px;border:1px dashed var(--border);border-radius:8px;">
+        <h4 style="margin-bottom:12px;">Add New Question</h4>
+        <div class="form-group"><input type="text" class="form-control" id="newQText" placeholder="Question text"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+          <input type="text" class="form-control" id="newQA" placeholder="Option A">
+          <input type="text" class="form-control" id="newQB" placeholder="Option B">
+          <input type="text" class="form-control" id="newQC" placeholder="Option C">
+          <input type="text" class="form-control" id="newQD" placeholder="Option D">
+        </div>
+        <div class="form-group">
+          <label>Correct Answer Key(s)</label>
+          <input type="text" class="form-control" id="newQAnswer" placeholder="${part === '1' ? 'e.g. A' : 'e.g. A,B,C'}">
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="addQuestion('${testName}', ${part})">Add Question</button>
+      </div>`;
+    }
+
+    async function addQuestion(testName, part) {
+      const text = document.getElementById('newQText').value.trim();
+      const optA = document.getElementById('newQA').value.trim();
+      const optB = document.getElementById('newQB').value.trim();
+      const optC = document.getElementById('newQC').value.trim();
+      const optD = document.getElementById('newQD').value.trim();
+      const answer = document.getElementById('newQAnswer').value.trim();
+
+      if (!text || !optA || !optB || !optC || !optD || !answer) {
+        showToast('All fields required', 'warning');
+        return;
+      }
+
+      const question = { question: text, options: { A: optA, B: optB, C: optC, D: optD } };
+
+      if (part === '1') {
+        question.correctAnswer = answer.toUpperCase();
+      } else {
+        const keys = answer.split(',').map(k => k.trim().toUpperCase());
+        const wrong = ['A', 'B', 'C', 'D'].filter(k => !keys.includes(k));
+        question.correctAnswers = keys;
+        question.wrongAnswers = wrong;
+      }
+
+      try {
+        const res = await fetch('/api/admin/questions/' + testName, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ part: parseInt(part), question })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast('Question added', 'success');
+          document.getElementById('newQText').value = '';
+          document.getElementById('newQA').value = '';
+          document.getElementById('newQB').value = '';
+          document.getElementById('newQC').value = '';
+          document.getElementById('newQD').value = '';
+          document.getElementById('newQAnswer').value = '';
+          loadQuestions();
+        }
+      } catch (e) { showToast('Failed to add question', 'error'); }
+    }
+
+    async function deleteQuestion(testName, id) {
+      showConfirm('Delete Question', `Delete Q${id}?`, async () => {
+        try {
+          await fetch(`/api/admin/questions/${testName}/${id}`, { method: 'DELETE' });
+          showToast('Question deleted', 'success');
+          loadQuestions();
+        } catch (e) { showToast('Failed to delete', 'error'); }
+      });
+    }
+
+    function showConfirm(title, message, callback) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      document.getElementById('confirmOverlay').classList.remove('hidden');
+      confirmCallback = callback;
+      document.getElementById('confirmBtn').onclick = () => { closeConfirm(); if (confirmCallback) confirmCallback(); };
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmOverlay').classList.add('hidden');
+    }
+
+    function exportCSV() {
+      window.open('/api/admin/export/csv', '_blank');
+    }
+
+    function exportJSON() {
+      window.open('/api/admin/export/json', '_blank');
+    }
+
+    function renderMarksChart(data) {
+      const chart = document.getElementById('marksChart');
+      const ranges = ['0-20%', '21-40%', '41-60%', '61-80%', '81-100%'];
+      const counts = [0, 0, 0, 0, 0];
+      (allResults.length ? allResults : []).forEach(r => {
+        const pct = r.percentage || 0;
+        if (pct <= 20) counts[0]++;
+        else if (pct <= 40) counts[1]++;
+        else if (pct <= 60) counts[2]++;
+        else if (pct <= 80) counts[3]++;
+        else counts[4]++;
+      });
+      const max = Math.max(...counts, 1);
+      chart.innerHTML = ranges.map((l, i) =>
+        `<div class="bar" style="height:${(counts[i] / max) * 180}px;" title="${l}: ${counts[i]}">
+          <span class="bar-value">${counts[i]}</span>
+          <span class="bar-label">${l}</span>
+        </div>`
+      ).join('');
+    }
+
+    function renderDailyChart(data) {
+      const chart = document.getElementById('dailyChart');
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        days.push(d.toISOString().split('T')[0]);
+      }
+      const counts = days.map(d => (allResults.length ? allResults : []).filter(r => r.submittedAt && r.submittedAt.startsWith(d)).length);
+      const max = Math.max(...counts, 1);
+      chart.innerHTML = days.map((d, i) => {
+        const label = d.slice(5);
+        return `<div class="bar" style="height:${(counts[i] / max) * 180}px;" title="${d}: ${counts[i]}">
+          <span class="bar-value">${counts[i]}</span>
+          <span class="bar-label">${label}</span>
+        </div>`;
+      }).join('');
+    }
+
+    async function loadAnalytics() {
+      try {
+        const res = await fetch('/api/admin/results');
+        const results = await res.json();
+        renderTeamChart(results);
+        renderTestCompareChart(results);
+        renderTrendChart(results);
+      } catch (e) { showToast('Failed to load analytics', 'error'); }
+    }
+
+    function renderTeamChart(results) {
+      const chart = document.getElementById('teamChart');
+      const teams = {};
+      results.forEach(r => {
+        if (!teams[r.team]) teams[r.team] = { count: 0, totalPct: 0 };
+        teams[r.team].count++;
+        teams[r.team].totalPct += r.percentage || 0;
+      });
+      const labels = Object.keys(teams);
+      const avgs = labels.map(t => Math.round(teams[t].totalPct / teams[t].count));
+      const max = Math.max(...avgs, 1);
+      chart.innerHTML = labels.map((t, i) =>
+        `<div class="bar" style="height:${(avgs[i] / 100) * 180}px;" title="${t}: ${avgs[i]}% avg">
+          <span class="bar-value">${avgs[i]}%</span>
+          <span class="bar-label">${t.replace('TEAM ', '')}</span>
+        </div>`
+      ).join('');
+    }
+
+    function renderTestCompareChart(results) {
+      const chart = document.getElementById('testCompareChart');
+      const test1 = results.filter(r => r.testName === 'Test 1');
+      const test2 = results.filter(r => r.testName === 'Test 2');
+      const avg1 = test1.length ? Math.round(test1.reduce((s, r) => s + (r.percentage || 0), 0) / test1.length) : 0;
+      const avg2 = test2.length ? Math.round(test2.reduce((s, r) => s + (r.percentage || 0), 0) / test2.length) : 0;
+      const max = Math.max(avg1, avg2, 1);
+      chart.innerHTML = [
+        `<div class="bar" style="height:${(avg1 / 100) * 180}px;background:var(--primary);" title="Test 1: ${avg1}% avg">
+          <span class="bar-value">${avg1}%</span>
+          <span class="bar-label">Test 1</span>
+        </div>`,
+        `<div class="bar" style="height:${(avg2 / 100) * 180}px;background:var(--accent);" title="Test 2: ${avg2}% avg">
+          <span class="bar-value">${avg2}%</span>
+          <span class="bar-label">Test 2</span>
+        </div>`
+      ].join('');
+    }
+
+    function renderTrendChart(results) {
+      const chart = document.getElementById('trendChart');
+      const daily = {};
+      results.forEach(r => {
+        const day = r.submittedAt ? r.submittedAt.split('T')[0] : '';
+        if (!day) return;
+        if (!daily[day]) daily[day] = { total: 0, count: 0 };
+        daily[day].total += r.percentage || 0;
+        daily[day].count++;
+      });
+      const days = Object.keys(daily).sort().slice(-7);
+      const avgs = days.map(d => Math.round(daily[d].total / daily[d].count));
+      const max = Math.max(...avgs, 1);
+      chart.innerHTML = days.map((d, i) =>
+        `<div class="bar" style="height:${(avgs[i] / 100) * 180}px;" title="${d}: ${avgs[i]}% avg">
+          <span class="bar-value">${avgs[i]}%</span>
+          <span class="bar-label">${d.slice(5)}</span>
+        </div>`
+      ).join('');
+    }
+
+    checkAuth();
+    loadDashboard();
+    loadConfig();
+  </script>
+</body>
+</html>

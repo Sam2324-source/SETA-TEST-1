@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test 1 - SETA</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .progress-section {
+      display: flex; align-items: center; gap: 16px;
+      background: var(--glass-bg); backdrop-filter: blur(8px);
+      border: 1px solid var(--glass-border); border-radius: var(--radius-sm);
+      padding: 12px 18px; margin-bottom: 20px;
+    }
+    .progress-section .progress-text { font-size: 0.9rem; font-weight: 600; flex-shrink: 0; }
+    .progress-section .progress-bar { flex: 1; }
+    .result-container { max-width: 800px; margin: 0 auto; }
+    .attempt-badge {
+      display: inline-block;
+      background: var(--primary); color: white;
+      padding: 4px 14px; border-radius: 20px;
+      font-size: 0.8rem; font-weight: 600;
+    }
+    .test-disabled {
+      text-align: center; padding: 60px 20px;
+    }
+    .test-disabled .disabled-icon { font-size: 4rem; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle theme">&#9790;</button>
+  <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+
+  <div class="app-header">
+    <h1>SETA - Test 1</h1>
+    <div class="subtitle">SPARK Engine Sprint 4 Evaluation</div>
+  </div>
+
+  <div class="container">
+    <div id="disabledState" class="hidden test-disabled">
+      <div class="disabled-icon">&#128683;</div>
+      <h2>Test 1 is currently disabled</h2>
+      <p style="color:var(--text-muted);margin-top:8px;">Please check back later.</p>
+      <button class="btn btn-primary" onclick="location.href='/'" style="margin-top:20px;">Back to Home</button>
+    </div>
+
+    <div id="setupState">
+      <div class="glass-card">
+        <h2 style="margin-bottom:20px;">Enter Your Details</h2>
+        <div class="form-group">
+          <label for="studentName">Full Name *</label>
+          <input type="text" id="studentName" class="form-control" placeholder="Enter your full name" required>
+        </div>
+        <div class="form-group">
+          <label>Team *</label>
+          <div style="display:flex;gap:20px;margin-top:4px;">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="radio" name="team" value="TEAM SHO" style="width:18px;height:18px;accent-color:var(--primary);"> TEAM SHO
+            </label>
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="radio" name="team" value="TEAM AN/NA" style="width:18px;height:18px;accent-color:var(--primary);"> TEAM AN/NA
+            </label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="registerNumber">Register Number (optional)</label>
+          <input type="text" id="registerNumber" class="form-control" placeholder="Enter register number">
+        </div>
+        <button class="btn btn-primary" onclick="startTest()" id="startBtn">Start Test</button>
+      </div>
+    </div>
+
+    <div id="testState" class="hidden">
+      <div class="timer-text" id="timerDisplay">Time remaining: 10:00</div>
+
+      <div class="progress-section">
+        <span class="progress-text">Progress: <span id="progressText">0/20</span></span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+      </div>
+
+      <div class="section-title">
+        Part I - Choose the correct answer
+        <span class="badge">SCQ</span>
+      </div>
+      <div id="part1Container"></div>
+
+      <div class="section-title">
+        Part II - MCQ
+        <span class="badge">Multiple Response</span>
+      </div>
+      <div id="part2Container"></div>
+
+      <div class="text-center" style="margin:32px 0;">
+        <button class="btn btn-primary" onclick="submitTest()" id="submitBtn" style="min-width:200px;padding:14px 40px;font-size:1.1rem;">Submit Test</button>
+      </div>
+    </div>
+
+    <div id="resultState" class="hidden result-container">
+      <div class="glass-card text-center">
+        <div class="attempt-badge" id="attemptBadge">Attempt #1</div>
+        <div class="dashboard-header" style="margin-top:16px;">
+          <div class="score-circle">
+            <div class="score-number" id="scoreDisplay">0</div>
+            <div class="score-label">out of <span id="totalDisplay">20</span></div>
+          </div>
+          <div class="score-percentage" id="percentageDisplay">0%</div>
+          <div id="passDisplay" class="score-pass">-</div>
+        </div>
+        <div class="meta-info" id="metaInfo">
+          <div class="meta-item"><div class="meta-label">Name</div><div class="meta-value" id="metaName">-</div></div>
+          <div class="meta-item"><div class="meta-label">Team</div><div class="meta-value" id="metaTeam">-</div></div>
+          <div class="meta-item"><div class="meta-label">Duration</div><div class="meta-value" id="metaDuration">-</div></div>
+          <div class="meta-item"><div class="meta-label">Submitted</div><div class="meta-value" id="metaTime">-</div></div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <h3 style="margin-bottom:16px;">Detailed Results</h3>
+        <div class="details-grid">
+          <div>
+            <h3 style="color:var(--success);margin-bottom:12px;font-size:1rem;">&#10004; Correct Answers</h3>
+            <ul class="correct-list" id="correctList"></ul>
+          </div>
+          <div>
+            <h3 style="color:var(--danger);margin-bottom:12px;font-size:1rem;">&#10008; Wrong Answers</h3>
+            <ul class="wrong-list" id="wrongList"></ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center" style="margin:24px 0 48px;">
+        <button class="btn btn-primary" onclick="location.href='/test1.html'" style="display:inline-block;width:auto;margin-right:10px;">Retake Test</button>
+        <button class="btn btn-outline" onclick="location.href='/'" style="display:inline-block;width:auto;">Home</button>
+        <button class="btn btn-outline" onclick="window.print()" style="display:inline-block;width:auto;margin-top:10px;">Print Results</button>
+      </div>
+    </div>
+
+    <div id="loadingState" class="loading-overlay hidden">
+      <div class="spinner"></div>
+      <p>Loading questions...</p>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    const savedTheme = localStorage.getItem('seta-theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('themeToggle').textContent = savedTheme === 'dark' ? '\u2600' : '\u263E';
+
+    function toggleTheme() {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('seta-theme', next);
+      document.getElementById('themeToggle').textContent = next === 'dark' ? '\u2600' : '\u263E';
+    }
+
+    function showToast(msg, type) {
+      const c = document.getElementById('toastContainer');
+      const t = document.createElement('div');
+      t.className = 'toast ' + type;
+      t.textContent = msg;
+      c.appendChild(t);
+      setTimeout(() => { t.style.animation = 'fadeOut 0.3s ease'; setTimeout(() => t.remove(), 300); }, 3000);
+    }
+
+    let questions = null, timerInterval = null, timeRemaining = 600;
+    let submitted = false, startTime = null;
+
+    async function startTest() {
+      const name = document.getElementById('studentName').value.trim();
+      const team = document.querySelector('input[name="team"]:checked');
+      if (!name) { showToast('Please enter your name.', 'error'); return; }
+      if (!team) { showToast('Please select your team.', 'error'); return; }
+
+      document.getElementById('setupState').classList.add('hidden');
+      document.getElementById('loadingState').classList.remove('hidden');
+
+      try {
+        const res = await fetch('/api/test1/questions');
+        if (res.status === 403) {
+          const data = await res.json();
+          document.getElementById('loadingState').classList.add('hidden');
+          document.getElementById('disabledState').classList.remove('hidden');
+          showToast(data.error || 'Test 1 is disabled', 'warning');
+          return;
+        }
+        const data = await res.json();
+        questions = data;
+        renderPart1(data.part1);
+        renderPart2(data.part2);
+        document.getElementById('loadingState').classList.add('hidden');
+        document.getElementById('testState').classList.remove('hidden');
+        startTime = Date.now();
+        startTimer();
+        setupAutoProgress();
+      } catch (e) {
+        document.getElementById('loadingState').innerHTML = '<p style="color:var(--danger);">Failed to load questions. <a href="/test1.html">Retry</a></p>';
+      }
+    }
+
+    function renderPart1(questions) {
+      const container = document.getElementById('part1Container');
+      const letters = ['A', 'B', 'C', 'D'];
+      questions.forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'question-card';
+        card.innerHTML = `
+          <div class="q-number">Question ${idx + 1}</div>
+          <div class="q-text">${q.question}</div>
+          <div class="q-options">
+            ${letters.map(l => `
+              <label class="q-option">
+                <input type="radio" name="p1_${q.id}" value="${l}" onchange="updateProgress()">
+                <span class="option-letter">${l})</span>
+                <span>${q.options[l]}</span>
+              </label>
+            `).join('')}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function renderPart2(questions) {
+      const container = document.getElementById('part2Container');
+      const letters = ['A', 'B', 'C', 'D'];
+      questions.forEach((q, idx) => {
+        const card = document.createElement('div');
+        card.className = 'question-card';
+        card.innerHTML = `
+          <div class="q-number">Question ${idx + 11}</div>
+          <div class="q-text">${q.question}</div>
+          <div class="q-options">
+            ${letters.map(l => `
+              <label class="q-option">
+                <input type="checkbox" name="p2_${q.id}" value="${l}" onchange="updateProgress()">
+                <span class="option-letter">${l})</span>
+                <span>${q.options[l]}</span>
+              </label>
+            `).join('')}
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function setupAutoProgress() {
+      document.querySelectorAll('input').forEach(el => {
+        el.addEventListener('change', updateProgress);
+      });
+    }
+
+    function updateProgress() {
+      if (!questions) return;
+      const p1 = document.querySelectorAll('[name^="p1_"]:checked').length;
+      const p2groups = {};
+      document.querySelectorAll('[name^="p2_"]:checked').forEach(el => {
+        const id = el.name.replace('p2_', '');
+        p2groups[id] = true;
+      });
+      const p2 = Object.keys(p2groups).length;
+      const total = p1 + p2;
+      document.getElementById('progressText').textContent = total + '/20';
+      document.getElementById('progressFill').style.width = (total / 20 * 100) + '%';
+    }
+
+    function startTimer() {
+      timerInterval = setInterval(() => {
+        timeRemaining--;
+        if (timeRemaining <= 0) {
+          clearInterval(timerInterval);
+          showToast('Time is up! Submitting automatically.', 'warning');
+          setTimeout(submitTest, 500);
+          return;
+        }
+        const mins = Math.floor(timeRemaining / 60);
+        const secs = timeRemaining % 60;
+        const display = document.getElementById('timerDisplay');
+        display.textContent = `Time remaining: ${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+        if (timeRemaining <= 60) display.classList.add('warning');
+
+        const pct = (timeRemaining / 600) * 100;
+        document.getElementById('timerFill').style.width = pct + '%';
+        const fill = document.getElementById('timerFill');
+        if (timeRemaining <= 60) fill.style.background = '#ef4444';
+        else if (timeRemaining <= 180) fill.style.background = '#eab308';
+        else fill.style.background = '#06b6d4';
+      }, 1000);
+    }
+
+    function collectAnswers() {
+      const name = document.getElementById('studentName').value.trim();
+      const teamEl = document.querySelector('input[name="team"]:checked');
+      const registerNumber = document.getElementById('registerNumber').value.trim();
+
+      const part1Answers = {};
+      document.querySelectorAll('[name^="p1_"]:checked').forEach(el => {
+        part1Answers[parseInt(el.name.replace('p1_', ''))] = el.value;
+      });
+
+      const part2Answers = {};
+      document.querySelectorAll('[name^="p2_"]').forEach(el => {
+        const id = parseInt(el.name.replace('p2_', ''));
+        if (!part2Answers[id]) part2Answers[id] = [];
+        if (el.checked) part2Answers[id].push(el.value);
+      });
+
+      const p1Count = questions.part1.length;
+      const answeredP1 = Object.keys(part1Answers).length;
+      if (answeredP1 < p1Count) {
+        if (!confirm(`You have answered ${answeredP1} out of ${p1Count} questions in Part I. Continue?`)) return null;
+      }
+
+      return { studentName: name, team: teamEl.value, registerNumber, part1Answers, part2Answers };
+    }
+
+    async function submitTest() {
+      if (submitted) return;
+      const data = collectAnswers();
+      if (!data) return;
+      if (!confirm('Are you sure you want to submit your test?')) return;
+
+      submitted = true;
+      const btn = document.getElementById('submitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Submitting...';
+      if (timerInterval) clearInterval(timerInterval);
+
+      const duration = Math.round((Date.now() - startTime) / 1000);
+
+      try {
+        const res = await fetch('/api/test1/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...data, duration })
+        });
+
+        if (res.status === 403) {
+          const err = await res.json();
+          showToast(err.error || 'Test is disabled', 'error');
+          submitted = false;
+          btn.disabled = false;
+          btn.textContent = 'Submit Test';
+          return;
+        }
+
+        const result = await res.json();
+        if (result.success) {
+          showResults(result, data);
+        } else {
+          showToast(result.error || 'Submission failed', 'error');
+          submitted = false;
+          btn.disabled = false;
+          btn.textContent = 'Submit Test';
+        }
+      } catch (e) {
+        showToast('Network error. Please try again.', 'error');
+        submitted = false;
+        btn.disabled = false;
+        btn.textContent = 'Submit Test';
+      }
+    }
+
+    function showResults(result, data) {
+      document.getElementById('testState').classList.add('hidden');
+      document.getElementById('resultState').classList.remove('hidden');
+
+      document.getElementById('scoreDisplay').textContent = result.score;
+      document.getElementById('totalDisplay').textContent = result.total || 20;
+      document.getElementById('percentageDisplay').textContent = result.percentage + '%';
+      document.getElementById('attemptBadge').textContent = 'Attempt #' + result.attemptNumber;
+
+      const passEl = document.getElementById('passDisplay');
+      passEl.textContent = result.percentage >= 50 ? 'PASS' : 'FAIL';
+      passEl.className = 'score-pass ' + (result.percentage >= 50 ? 'pass' : 'fail');
+
+      document.getElementById('metaName').textContent = data.studentName;
+      document.getElementById('metaTeam').textContent = data.team;
+      const dur = Math.round((Date.now() - startTime) / 1000);
+      const mins = Math.floor(dur / 60);
+      const secs = dur % 60;
+      document.getElementById('metaDuration').textContent = `${mins}m ${secs}s`;
+      document.getElementById('metaTime').textContent = new Date().toLocaleString();
+
+      const correctList = document.getElementById('correctList');
+      const wrongList = document.getElementById('wrongList');
+      correctList.innerHTML = '';
+      wrongList.innerHTML = '';
+
+      result.details.forEach(item => {
+        const prefix = 'Q';
+        const qLabel = `${prefix}${item.id}`;
+
+        if (item.isCorrect) {
+          const li = document.createElement('li');
+          li.innerHTML = `
+            <span class="list-icon">&#10004;</span>
+            <span class="q-num-badge">${qLabel}</span>
+            <strong>${item.question}</strong>
+            <div class="answer-detail">Your answer: ${item.userAnswer || (item.userAnswers || []).join(', ')}</div>
+          `;
+          correctList.appendChild(li);
+        } else {
+          const li = document.createElement('li');
+          let detail = '';
+          if (item.part === 1) {
+            detail = `Your answer: ${item.userAnswer || 'None'} | Correct: ${item.correctAnswer}`;
+          } else {
+            const ua = item.userAnswers && item.userAnswers.length ? item.userAnswers.join(', ') : 'None';
+            const ca = item.correctAnswers ? item.correctAnswers.join(', ') : '';
+            detail = `Your answer: ${ua} | Correct: ${ca}`;
+            if (item.missedSelections && item.missedSelections.length) {
+              detail += `<br>Missed: ${item.missedSelections.join(', ')}`;
+            }
+            if (item.wrongSelections && item.wrongSelections.length) {
+              detail += `<br>Wrong selection: ${item.wrongSelections.join(', ')}`;
+            }
+          }
+          li.innerHTML = `
+            <span class="list-icon">&#10008;</span>
+            <span class="q-num-badge">${qLabel}</span>
+            <strong>${item.question}</strong>
+            <div class="answer-detail">${detail}</div>
+          `;
+          wrongList.appendChild(li);
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  </script>
+</body>
+</html>
